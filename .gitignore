@@ -1,0 +1,22 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+!frontend/.env.example
+frontend/.env.local
+backend/.env
+
+# Local databases and generated documents
+*.db
+*.sqlite
+*.sqlite3
+backend/generated_eois/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+
+# Node and build output
+node_modules/
+frontend/node_modules/
+frontend/dist/
