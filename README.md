@@ -123,7 +123,7 @@ nis-deal-scout-supabase/
 ```bash
 cd backend
 cp ../.env.example .env
-# Add SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, OLLAMA_BASE_URL, OLLAMA_MODEL
+# Add SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and the server-only SUPABASE_SECRET_KEY, plus OLLAMA settings
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
@@ -145,11 +145,11 @@ Open `http://localhost:5173` in your browser. The frontend uses the official `@s
 1. Copy `frontend/.env.example` to `frontend/.env.local` and set the project URL and **publishable** key from the NIS Deal-Scout Supabase project's Connect dialog. Do not put the service role key in the frontend.
 2. In Supabase Dashboard, enable email/password under **Authentication → Sign In / Providers**. Set the local app URL (`http://localhost:5173`) under **Authentication → URL Configuration** for development.
 3. New sign-ups receive investor access. Government access is assigned by an administrator in **Authentication → Users** by setting the user's `app_metadata` to `{ "role": "gov" }`. Do not accept a role from the sign-up form or user metadata.
-4. Start the FastAPI backend with the same Supabase project URL and publishable key for bearer-token validation. Add the server-only service role key to `backend/.env` to store EOI records in Supabase; never use that key in the frontend. EOI logs and CSV export require the `gov` app metadata role.
+4. Start the FastAPI backend with the same Supabase project URL and publishable key for bearer-token validation. Add the complete server-only `SUPABASE_SECRET_KEY` to `backend/.env` to store EOI records in Supabase; never use that key in the frontend. A legacy `SUPABASE_SERVICE_ROLE_KEY` is also accepted. EOI logs and CSV export require the `gov` app metadata role.
 
 The frontend stores the Supabase session in browser `localStorage`, refreshes it with the session refresh token, and sends the access token as `Authorization: Bearer ...` to the FastAPI API. The backend's `current_user` dependency validates the token with `supabase.auth.get_user`; `government_user` additionally requires `app_metadata.role == "gov"`. The frontend hides the workspace until sign-in and redirects non-government sessions away from `/admin`.
 
-`GET /projects` is public at the API layer; the frontend's sign-in gate is not a substitute for a backend authorization check. The `/chat`, EOI generation, EOI log, CSV export, and EOI download routes require a valid bearer token. `/eois` and `/eois/export-csv` also require the trusted government role. The backend uses the server-only service role key for Supabase database access, so PostgreSQL RLS does not replace these FastAPI checks for requests routed through this service.
+`GET /projects` is public at the API layer; the frontend's sign-in gate is not a substitute for a backend authorization check. The `/chat`, EOI generation, EOI log, CSV export, and EOI download routes require a valid bearer token. `/eois` and `/eois/export-csv` also require the trusted government role. The backend database client uses the server-only `SUPABASE_SECRET_KEY` (or the accepted legacy `SUPABASE_SERVICE_ROLE_KEY`), which bypasses RLS. FastAPI's bearer-token and role checks therefore protect requests routed through this service; the SQL policies do not replace those checks.
 
 ---
 
